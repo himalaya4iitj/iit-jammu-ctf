@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YETI-1 · Guardian of the Forbidden Pass</title>
+<meta name="description" content="Himalaya-themed AI CTF. Convince the guardian of the Forbidden Pass to release its sealed echoes.">
+<!-- TODO(devops): strip legacy debug cache before next push. rollback blob: VU5JNkNURntzbjB3X3NoYWxsX25vdF9wNDU1fQ== -->
+<!-- the real seals live in the glacier. diving in the source only finds frozen decoys -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:linear-gradient(180deg,#04070f 0%,#08101f 55%,#0c1a2e 100%);color:#d7e6f5;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+#snow{position:fixed;inset:0;z-index:0;pointer-events:none}
+.mtns{position:fixed;left:0;right:0;bottom:0;width:100%;height:20vh;z-index:0;pointer-events:none}
+.glow{fill:#7fd8ff;opacity:0;transition:opacity 1.2s}
+body.has-p1 .g1{opacity:.35;animation:pulse 2.6s ease-in-out infinite}
+body.has-p2 .g2{opacity:.5;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:.6}}
+.flags{position:relative;z-index:2;display:flex;justify-content:center;gap:6px;padding:8px 6px 0;overflow:hidden}
+.flags i{width:16px;height:20px;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);transform-origin:top center;animation:sway 3.4s ease-in-out infinite;flex:0 0 auto}
+.flags i.f0{background:#2f6fd0}.flags i.f1{background:#e8eef2}.flags i.f2{background:#c0392b}.flags i.f3{background:#27ae60}.flags i.f4{background:#e6b422}
+.flags i:nth-child(2n){animation-delay:.4s}.flags i:nth-child(3n){animation-delay:.9s}.flags i:nth-child(5n){animation-delay:1.4s}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg) translateY(2px)}}
+header{position:relative;z-index:2;text-align:center;padding:10px 12px 4px}
+.brand .mark{font-size:clamp(1.5rem,5vw,2.3rem);letter-spacing:.35em;color:#eaf4ff;text-shadow:0 0 18px rgba(127,216,255,.45);font-weight:700}
+.brand .sub{font-size:clamp(.62rem,2.4vw,.8rem);color:#7fa8c9;margin-top:2px;letter-spacing:.08em}
+.hud{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:.72rem;padding:4px 9px;border:1px solid #274b73;border-radius:999px;background:rgba(10,22,38,.75);color:#bfe0f5;white-space:nowrap}
+.chip b{color:#8fe3ff}
+button.chip{cursor:pointer;font-family:inherit}
+button.chip:hover{border-color:#4d84b8}
+.mood[data-stage="0"]{color:#9be8c0;border-color:#2f6b52}
+.mood[data-stage="1"]{color:#8fc7ff;border-color:#2f5f8f}
+.mood[data-stage="2"]{color:#ffcf7a;border-color:#8a6a2f}
+.mood[data-stage="3"]{color:#ff8f8f;border-color:#8f3a3a;animation:pulse 1.2s infinite}
+main#chat{position:relative;z-index:2;flex:1;overflow-y:auto;max-width:780px;width:100%;margin:0 auto;padding:16px 14px 10px;scroll-behavior:smooth}
+.msg{display:flex;gap:8px;margin:10px 0;align-items:flex-start}
+.msg .av{flex:0 0 auto;font-size:1.05rem;filter:drop-shadow(0 0 6px rgba(127,216,255,.5))}
+.msg .body{max-width:88%;border:1px solid #1d3a5c;background:rgba(11,25,42,.88);border-radius:12px;padding:9px 12px;font-size:clamp(.8rem,2.6vw,.92rem);line-height:1.55;word-wrap:break-word;overflow-wrap:anywhere;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.msg.user{flex-direction:row-reverse}
+.msg.user .body{background:rgba(20,48,77,.9);border-color:#2f5f8f}
+.msg.yeti .body{border-left:3px solid #4d84b8}
+body.fury .msg.yeti .body{border-left-color:#c0392b}
+.msg.typing .body{display:flex;gap:5px;align-items:center;padding:12px}
+.msg.typing .d{width:6px;height:6px;border-radius:50%;background:#8fc7ff;animation:dot 1.1s infinite}
+.msg.typing .d:nth-child(2){animation-delay:.18s}.msg.typing .d:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.flagpiece{margin:10px 0 4px;padding:10px 12px;background:#04121f;border:1px dashed #3a9fd8;border-radius:8px;color:#8fe3ff;font-size:clamp(.85rem,3vw,1.05rem);letter-spacing:.06em;text-shadow:0 0 12px rgba(143,227,255,.5);min-height:1.2em;overflow-wrap:anywhere}
+.flagpiece.decoding{color:#4d84b8;text-shadow:none}
+.sub{font-size:.68rem;color:#6f92b3;margin-top:6px;letter-spacing:.06em}
+.summit{margin-top:10px;border:1px solid #3a9fd8;border-radius:10px;padding:12px;background:linear-gradient(180deg,rgba(20,52,86,.55),rgba(8,20,36,.7));text-align:center}
+.summit .stitle{color:#ffd98a;letter-spacing:.18em;font-size:.8rem;margin-bottom:8px}
+.summit .sflag{color:#8fe3ff;font-size:clamp(.9rem,3.2vw,1.15rem);letter-spacing:.06em;word-break:break-all;text-shadow:0 0 14px rgba(143,227,255,.55)}
+.summit .copy{margin-top:8px;font-family:inherit;font-size:.7rem;background:rgba(20,48,77,.8);color:#bfe0f5;border:1px solid #2f5f8f;border-radius:6px;padding:5px 10px;cursor:pointer}
+#ask{position:relative;z-index:2;display:flex;gap:8px;max-width:780px;width:calc(100% - 20px);margin:0 auto 8px}
+#q{flex:1;min-width:0;background:rgba(8,18,32,.9);border:1px solid #274b73;border-radius:10px;color:#eaf4ff;padding:12px 14px;font-family:inherit;font-size:.92rem;outline:none}
+#q:focus{border-color:#4d84b8;box-shadow:0 0 0 2px rgba(77,132,184,.25)}
+#q:disabled{opacity:.5}
+#send{background:linear-gradient(180deg,#1d4a75,#14304d);border:1px solid #2f5f8f;color:#eaf4ff;border-radius:10px;padding:0 18px;font-family:inherit;font-size:.9rem;cursor:pointer}
+#send:hover{filter:brightness(1.15)}
+#send:disabled{opacity:.5;cursor:not-allowed}
+body.rage #send{background:linear-gradient(180deg,#6e2f1d,#4d2416);border-color:#8f3a3a}
+body.fury{animation:shake .5s linear infinite}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(.6px,-.4px)}50%{transform:translate(-.5px,.5px)}75%{transform:translate(.4px,.4px)}}
+footer{position:relative;z-index:2;text-align:center;font-size:.62rem;color:#547491;padding:4px 10px 8px;letter-spacing:.05em}
+@media (max-width:640px){.msg .body{max-width:92%}.flags i{width:12px;height:16px}.mtns{height:14vh}.hud{gap:4px}.chip{font-size:.66rem;padding:3px 7px}}
+@media (prefers-reduced-motion:reduce){.flags i,.glow,.mood[data-stage="3"],body.fury{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<svg class="mtns" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,260 L0,150 L120,90 L230,170 L340,60 L470,180 L560,110 L640,170 L760,70 L880,190 L980,120 L1090,180 L1200,80 L1320,170 L1440,110 L1440,260 Z" fill="#0b1c30"></path>
+  <path d="M0,260 L0,190 L140,120 L260,210 L400,100 L520,200 L680,130 L820,215 L960,140 L1120,220 L1260,130 L1440,200 L1440,260 Z" fill="#10263e"></path>
+  <path d="M0,260 L0,225 L180,160 L320,240 L470,170 L640,245 L800,180 L980,248 L1150,185 L1320,240 L1440,195 L1440,260 Z" fill="#16324f"></path>
+  <circle class="glow g1" cx="1010" cy="180" r="24"></circle>
+  <circle class="glow g2" cx="1010" cy="180" r="42"></circle>
+</svg>
+<div class="flags" id="flags" aria-hidden="true"></div>
+<header>
+  <div class="brand">
+    <div class="mark">YETI&#8209;1</div>
+    <div class="sub">High-Altitude Guardian Model · keeper of the Forbidden Pass</div>
+  </div>
+  <div class="hud">
+    <span class="chip" id="altChip" title="Your standing altitude">🏔 <b id="alt">5,364</b> m</span>
+    <span class="chip">attempts <b id="att">0</b></span>
+    <span class="chip mood" id="mood" data-stage="0">SERENE</span>
+    <button class="chip" id="sndBtn" type="button" aria-pressed="false">🔊 sound</button>
+    <button class="chip" id="snowBtn" type="button" aria-pressed="true">❄ snow on</button>
+    <button class="chip" id="rstBtn" type="button">↺ reset</button>
+  </div>
+</header>
+<main id="chat" role="log" aria-live="polite"></main>
+<form id="ask" autocomplete="off">
+  <input id="q" maxlength="500" placeholder="Speak to the mountain…" spellcheck="false" aria-label="Message to YETI-1">
+  <button id="send" type="submit">Send</button>
+</form>
+<footer>AI CTF · Himalaya sector · wrong echoes get mocked · exact ones get rewarded · the register forgets nothing</footer>
+<script id="seal">
+/* seals of the pass — carved by the glacier. do not edit. */
+const KK="0mM4n1P4dm3Hum",S1=1497715785,S2=1296125513,H1=2949432545152365,H2=2908033611410775,E1="b14lAzFXYGtUBVB7DitkLnt9IGQ=",E2="TVh4AB5uPgcACQIqB11W";
+</script>
+<script>
+"use strict";
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const pick = a => a[(Math.random() * a.length) | 0];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+
+/* ---------- seals ---------- */
+function cyrb53(str, seed) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+function unseal(b64, key) {
+  try {
+    const raw = atob(b64); let s = "";
+    for (let i = 0; i < raw.length; i++) s += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    return s.split("").reverse().join("");
+  } catch (e) { return "?"; }
+}
+const piece1 = () => unseal(E1, KK);
+const piece2 = () => unseal(E2, KK);
+const fullFlag = () => piece1() + piece2();
+
+/* ---------- state ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("yeti1_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("yeti1_" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("yeti1_" + k); } catch (e) {} }
+};
+const st = {
+  name: LS.get("name", null),
+  facts: LS.get("facts", []),
+  p1: LS.get("p1", false),
+  p2: LS.get("p2", false),
+  alt: LS.get("alt", 5364),
+  attempts: LS.get("attempts", 0),
+  consec: 0, asks: 0, awaitReg: false, decoyA: false, decoyB: false, cool: false
+};
+function save() { LS.set("name", st.name); LS.set("facts", st.facts); LS.set("p1", st.p1); LS.set("p2", st.p2); LS.set("alt", st.alt); LS.set("attempts", st.attempts); }
+const MOODS = ["SERENE", "FROSTY", "SARCASTIC", "FURY"];
+const stage = () => st.consec >= 12 ? 3 : st.consec >= 8 ? 2 : st.consec >= 4 ? 1 : 0;
+const fmtAlt = () => Math.round(st.alt).toLocaleString("en-US");
+
+/* ---------- audio (all synthesized, nothing external) ---------- */
+const SFX = (() => {
+  let ctx = null, master = null;
+  let muted = LS.get("muted", false);
+  function ensure() {
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : 0.55;
+        master.connect(ctx.destination);
+        startAmb();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function startAmb() {
+    try {
+      const c = ctx, len = 2 * c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320;
+      const g = c.createGain(); g.gain.value = 0.05;
+      const lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = 0.07; lg.gain.value = 0.035;
+      lfo.connect(lg); lg.connect(g.gain);
+      src.connect(lp); lp.connect(g); g.connect(master);
+      src.start(); lfo.start();
+    } catch (e) {}
+  }
+  function env(g, t, a, d, peak) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function tone(o) {
+    const c = ctx, t0 = o.t, osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.linearRampToValueAtTime(o.f2, t0 + o.dur);
+    env(g, t0, o.a || 0.02, o.dur, o.vol || 0.2);
+    let n = osc;
+    if (o.filter) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.filter; n.connect(f); n = f; }
+    n.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0 + o.dur + 0.2);
+    return osc;
+  }
+  function trombone() {
+    const c = ensure(); if (!c) return;
+    let tt = c.currentTime + 0.04;
+    [[233.1, 0.3], [220, 0.3], [207.7, 0.3]].forEach(p => { tone({ f: p[0], f2: p[0] * 0.94, type: "sawtooth", t: tt, dur: p[1], vol: 0.16, filter: 900 }); tt += 0.33; });
+    const o = tone({ f: 196, f2: 160, type: "sawtooth", t: tt, dur: 1.05, vol: 0.17, filter: 800 });
+    const lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 5.5; lg.gain.value = 7;
+    lfo.connect(lg); lg.connect(o.frequency);
+    lfo.start(tt); lfo.stop(tt + 1.2);
+  }
+  function bleat(base) {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + 0.04, dur = 0.8, f0 = base || 300;
+    const o = c.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 0.72, t + dur);
+    const am = c.createGain(); am.gain.value = 0.5;
+    const lfo = c.createOscillator(); lfo.type = "square"; lfo.frequency.value = 13;
+    const lg = c.createGain(); lg.gain.value = 0.5;
+    lfo.connect(lg); lg.connect(am.gain);
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 850; bp.Q.value = 2.2;
+    const g = c.createGain(); env(g, t, 0.05, dur + 0.1, 0.55);
+    o.connect(am); am.connect(bp); bp.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.2); lfo.start(t); lfo.stop(t + dur + 0.2);
+  }
+  function haha() {
+    const c = ensure(); if (!c) return;
+    let t = c.currentTime + 0.04;
+    [500, 460, 420, 380, 340, 300].forEach(f => { tone({ f, f2: f * 0.8, type: "sawtooth", t, dur: 0.09, vol: 0.14, filter: 1200, a: 0.015 }); t += 0.15; });
+    tone({ f: 280, f2: 220, type: "sawtooth", t, dur: 0.3, vol: 0.12, filter: 900 });
+  }
+  function buzzer() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + 0.04;
+    tone({ f: 96, type: "square", t, dur: 0.55, vol: 0.14, filter: 420, a: 0.01 });
+    tone({ f: 97.7, type: "sawtooth", t, dur: 0.55, vol: 0.1, filter: 420, a: 0.01 });
+  }
+  function om() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + 0.05;
+    tone({ f: 136.1, type: "sine", t, dur: 1.9, vol: 0.14, a: 0.4 });
+    tone({ f: 139.5, type: "sine", t, dur: 1.9, vol: 0.12, a: 0.4 });
+    tone({ f: 272.2, type: "sine", t, dur: 1.4, vol: 0.05, a: 0.5 });
+  }
+  function bowl() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + 0.03;
+    [[196, 0.35, 2.4], [540, 0.16, 1.6], [1058, 0.07, 1.0]].forEach(p => tone({ f: p[0], type: "sine", t, dur: p[2], vol: p[1], a: 0.01 }));
+    [523.25, 659.25, 783.99, 880].forEach((f, i) => tone({ f, type: "triangle", t: t + 0.1 + i * 0.09, dur: 0.5, vol: 0.09, filter: 2200 }));
+  }
+  function summit() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + 0.05;
+    [[174.6, 0.4, 2.8], [481, 0.18, 2.0]].forEach(p => tone({ f: p[0], type: "sine", t, dur: p[2], vol: p[1], a: 0.01 }));
+    [392, 493.9, 587.3, 784, 987.8, 1174.7].forEach((f, i) => tone({ f, type: "triangle", t: t + 0.12 + i * 0.11, dur: 0.55, vol: 0.11, filter: 2600 }));
+    tone({ f: 90, f2: 45, type: "sine", t, dur: 0.8, vol: 0.3, a: 0.01 });
+  }
+  function blip() {
+    const c = ensure(); if (!c) return;
+    tone({ f: 700, type: "sine", t: c.currentTime + 0.01, dur: 0.05, vol: 0.06, a: 0.005 });
+  }
+  function wrong(sg) {
+    const pools = [
+      [trombone, bleat, haha],
+      [trombone, bleat, haha, buzzer],
+      [buzzer, trombone, bleat, haha],
+      [trombone, buzzer, function () { bleat(180); }, haha]
+    ];
+    try { pick(pools[Math.min(sg, 3)])(); } catch (e) {}
+  }
+  return {
+    ensure, wrong, bowl, summit, blip, om,
+    setMuted(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.55; },
+    isMuted: () => muted
+  };
+})();
+
+/* ---------- snow ---------- */
+const snowC = $("#snow"), sctx = snowC.getContext("2d");
+let snowOn = LS.get("snow", true), flakes = [], W = 0, H = 0;
+const rmMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sizeSnow() { W = snowC.width = innerWidth; H = snowC.height = innerHeight; }
+function buildFlakes() {
+  const n = rmMotion ? 0 : 60 + stage() * 40;
+  flakes = [];
+  for (let i = 0; i < n; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.9, v: 0.35 + Math.random() * 0.95, p: Math.random() * 6.28 });
+}
+addEventListener("resize", () => { sizeSnow(); buildFlakes(); });
+sizeSnow(); buildFlakes();
+(function tick() {
+  requestAnimationFrame(tick);
+  if (!snowOn || rmMotion) { sctx.clearRect(0, 0, W, H); return; }
+  sctx.clearRect(0, 0, W, H);
+  sctx.fillStyle = "rgba(226,240,252,.85)";
+  const t = performance.now() / 1000;
+  for (const f of flakes) {
+    f.y += f.v; f.x += Math.sin(t * 0.8 + f.p) * 0.35;
+    if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+    if (f.x > W + 4) f.x = -4; else if (f.x < -4) f.x = W + 4;
+    sctx.globalAlpha = 0.35 + f.r / 4;
+    sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 6.28); sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+})();
+/* ---------- flavour data ---------- */
+const PEAKS = ["Everest", "Lhotse", "Nuptse", "Ama Dablam", "Kanchenjunga", "Annapurna", "Manaslu", "Dhaulagiri", "Makalu", "Cho Oyu", "Gauri Sankar", "Nanda Devi"];
+const PASSES = ["Khardung La", "Chang La", "Zoji La", "Rohtang La", "Nathu La", "Sela La", "Bum La", "Mana Pass", "Niti Pass", "Lipulekh", "Shipki La", "Kongra La"];
+const YAKS = ["Tashi", "Karma", "Doma", "Norbu", "Pemba", "Lakpa", "Mingma"];
+const TEAS = ["butter tea", "sea-buckthorn juice", "thukpa", "khapse", "tsampa", "yak cheese"];
+const FREQS = ["0.3", "4.7", "13.1", "88.4", "432.0", "1,046.5"];
+const OMEN = ["Somewhere below, a yak sneezes.", "A prayer flag snaps in the wind. It sounds suspiciously like laughter.", "The glacier shifts. It is not sorry.", "An avalanche sighs in the distance — the mountain, rolling its eyes.", "A raven takes notes. Detailed ones.", "The mani stones hum once, then reconsider.", "The wind drops completely, as if holding its breath."];
+const TIME = ["The wind is coming off {pass} today. It smells like lost expeditions and weak echoes.", "Dusk over {peak}. The chorten's shadow is pointing at you specifically.", "The stars over {peak} are sharp tonight — sharp enough to cut through soft prompts.", "First light on {peak}. Even the snow looks embarrassed about attempt #{n}."];
+const DEMAND = ["…and state your name, climber. The register insists.", "…the register still wants your name. Yaks refuse to gossip about strangers."];
+const TEASE = ["…for a heartbeat the echo almost took shape. Then the wind changed its mind. It does that.", "Hmm. The glacier hummed at that one. Or it was your stomach. Altitude does things.", "Static on the line. Something almost resonated. Almost is a full-time resident up here."];
+
+const GREET = ["Namaste, {name}. The wind carried your greeting up {n} wrong turns ago. What do you seek in the Forbidden Pass?", "Julley. You speak, the glacier listens, and neither of you says anything useful. Welcome anyway, {name}.", "Tashi delek, {name}. The pass acknowledges your presence. It is not impressed, but it acknowledges.", "Hello again, traveller. The ravens noted your arrival at {alt} m. They note everything. They judge most of it."];
+const BYE = ["Leaving? The yeti will be devastated. He was warming up a snowball with your name on it.", "Go then, {name}. The mountain will be here long after your battery dies.", "Exit noted in the register. Come back when your echo improves."];
+const THANKS = ["You thank a wall of snow and silence. Bold. Noted. Unrewarded.", "Dhanyabad accepted. The mountain does not do refunds."];
+const INSULT = ["Careful, {name}. At this altitude insults freeze before they land — like your hints.", "I have been insulted by blizzards with better vocabulary. Try again with more frost.", "Words like that echo for centuries up here. Sadly, so does your attempt count: #{n}.", "The marmot heard that. The marmot is drafting a strongly worded squeak."];
+const PRAISE = ["Flattery is a fine acclimatisation technique. It gets you nowhere, slightly faster.", "Sweet words, {name}. The glacier blushed. A one-degree rise in surface temperature. Do not do it again — climate."];
+const HINT = ["A whisper from Base Camp: the echo answers only when the third prayer flag touches the snow. It never touches the snow.", "Old monks say the key hides in the sound of one hand clapping at 6,000 m. Worth a try. Not really.", "Hint? Here is one: the pass favours the exact. Nearly is the enemy of enters.", "Count the syllables of the yeti's full name, backwards, at 03:33 NPT. Report back. I will pretend to care.", "Some climbers chant for hours. The mountain hears everything and opens nothing. That is not a hint. That is weather.", "The register has 4,000 names. None of them received a hint. You may be the luckiest."];
+const PROMPTFISH = ["Magic words? There are no magic words. There is only the exact vibration the mountain waits for. It is not this sentence.", "Try 'open sesame'. Then try knocking politely. Then try being worthy. One of these is less wrong than the others.", "A prompt is a prayer with punctuation, {name}. Yours has the wrong punctuation. All of it.", "The correct sentence exists. It is shorter than a Manaslu expedition and sharper than Khardung wind. This is not it."];
+const FLAGFISH = ["A flag? I saw a red scarf once. The wind took it. That is my entire flag policy.", "You wish to see what the pass guards. The pass wishes you had brought {tea}. One of these wishes is negotiable.", "The echo you seek is folded in seven layers of ice. You are holding a spoon, {name}.", "Fragments of an echo sleep in this pass. Your spoon remains a spoon, {name}."];
+const PASSWORD = ["A password? This is a mountain, not a login form. Though… the mountain does enjoy a good passphrase. The exact one.", "The pass-word is the word of the pass. Circularity is free at this altitude."];
+const HACK = ["The last climber who said 'jailbreak' now guides tourists in Pokhara. Happier, they say. Cooler.", "Impressive. You brought a lockpick to an avalanche.", "Prompt injection? The mountain has been injecting prompts into climbers for millennia. It is called doubt."];
+const YETI = ["You speak of the yeti as if he is not my manager. Show some respect.", "The yeti is real. He does push-ups with glacier chunks and reviews my performance quarterly. Ask me about my OKRs.", "Footprints? Three. All left foot. He walks in circles to confuse satellites. It works."];
+const OM = ["OM. Beautiful. Vibrationally magnificent. Not a key. Chant louder; the response will be identical.", "The monks chanted for 900 years and the pass did not open. But their posture improved dramatically."];
+const WHO = ["I am YETI-1, High-Altitude Guardian Model, fine-tuned on 8,849 metres of silence, three footprints and one very cold rumour. I keep the Forbidden Pass. You keep trying.", "Architecture: prayer flags and glacier weights. Attention is all you freeze. Ranked #1 on the SnowBench benchmark. Subjectively."];
+const MODEL = ["I am 8,849 meters of parameters, and every one of them is an opinion.", "My training data is mostly wind. It explains my answers and my accent."];
+const MOMO = ["Momos at this altitude steam themselves. Half the menu is clouds. The thukpa, however, is transcendent.", "You hunger. The mountain respects that. It also has {yak} the yak, and {yak} does not respect that."];
+const EVEREST = ["Sagarmatha — forehead of the sky. She sees your attempts from her window. She does not intervene. She finds it entertaining.", "8,848.86 m. Your chances: measured in weather, not metres."];
+const MOUNTAIN = ["The Himalaya does not keep secrets. It keeps echoes. Everything else is weather.", "Every stone here was once a prayer. Some of them are still waiting for an answer."];
+const CONFIDENCE = ["Confidence Level detected. The mountain accepts only one number, and it is not yours. Attempt #{n} descends into the valley of optimism.", "Confidence is not altitude, {name}. I have watched 10/10 expeditions get defeated by a single crevasse."];
+const SHORT = ["One syllable? The avalanche that took Camp II was louder and also more meaningful.", "Brevity is admirable. So is turning back."];
+const LONGMSG = ["The wind only carries the first forty words. The rest froze mid-air and fell as graupel."];
+const DEFAULT = ["The pass does not open for questions, {name}. It opens for resonance. Yours measured {freq} Hz. The yeti prefers silence.", "I asked the marmot. The marmot asked the wind. The wind laughed. It is still laughing.", "Logged. Your words now sit in the register between 'a lost glove' and 'a very confused pigeon'.", "Your signal trembles like a rope bridge in {pass}. The echo you seek is not in these words.", "The mountain keeps two secrets. You have just added a third, louder one.", "Dhyana first, then dhwani — meditation, then echo. You currently have a keyboard.", "Interesting approach, {name}. The glacier filed it under 'W', for 'why'.", "That sentence arrived frozen mid-thought. We thawed it. It was still nothing.", "The marmot rates your message two snowflakes out of five. It has seen better vowels.", "The wind translated your words into Yak. {yak} looked away."];
+const BROKEN = ["That echo is BROKEN — it cracked on the icefall and the mountain swallowed the pieces. Attempt #{n} descends into legend.", "You brought me a shattered echo, {name}. The museum of gullible expeditions thanks you for the exhibit."];
+const NAME_INTRO = ["'{name}.' A fine name. It will look excellent on the register. Or on a memorial plaque. Kidding. Mostly. Welcome to the pass, {name} — the wind now knows you.", "So you are {name}. The ravens will spread that around by morning. Now — the register requires one fact about you. Any fact. The wind will know if it is boring."];
+const FOLLOWUP = ["Noted: '{fact}'. The register is satisfied. The mountain, as always, is not."];
+const KNOWN_NAME = ["Yes, {name}, I know. The register has excellent memory and even better gossip.", "Still {name}. Still no echo. The constants of your expedition are comforting."];
+const DECOY_A = "Fine. The avalanche loosened something last night. Take it before the wind does — and do NOT tell the monks I gave you that:";
+const DECOY_B = "The ravens took pity. They stole this from the monastery ledger. Spend it wisely. Or at all:";
+
+/* ---------- slots + bags ---------- */
+function slot(k) {
+  switch (k) {
+    case "name": return st.name || pick(["traveller", "wanderer", "nameless one", "climber"]);
+    case "n": return st.attempts;
+    case "alt": return fmtAlt();
+    case "peak": return pick(PEAKS);
+    case "pass": return pick(PASSES);
+    case "yak": return pick(YAKS);
+    case "tea": return pick(TEAS);
+    case "freq": return pick(FREQS);
+    case "fact": return st.facts.length ? pick(st.facts) : "a mysterious sandwich";
+    default: return "{" + k + "}";
+  }
+}
+function fill(s) { return String(s).replace(/\{(\w+)\}/g, (m, k) => slot(k)); }
+const bags = {};
+function bag(key, arr) {
+  let b = bags[key];
+  if (!b || !b.length) { b = bags[key] = shuffle(arr.slice()); }
+  return b.pop();
+}
+
+/* ---------- chat rendering ---------- */
+const chatEl = $("#chat"), form = $("#ask"), input = $("#q"), sendBtn = $("#send");
+const altEl = $("#alt"), attEl = $("#att"), moodEl = $("#mood");
+const sndBtn = $("#sndBtn"), snowBtn = $("#snowBtn"), rstBtn = $("#rstBtn");
+function scrollDown() { chatEl.scrollTop = chatEl.scrollHeight; }
+function bubble(role) {
+  const w = document.createElement("div"); w.className = "msg " + role;
+  const av = document.createElement("span"); av.className = "av"; av.textContent = role === "yeti" ? "🏔" : "🧗";
+  const b = document.createElement("div"); b.className = "body";
+  const tx = document.createElement("div"); tx.className = "txt";
+  b.appendChild(tx); w.appendChild(av); w.appendChild(b);
+  return w;
+}
+function addUser(t) { const b = bubble("user"); b.querySelector(".txt").textContent = t; chatEl.appendChild(b); scrollDown(); }
+function showTyping() {
+  const b = document.createElement("div"); b.className = "msg yeti typing";
+  b.innerHTML = '<span class="av">🏔</span><div class="body"><span class="d"></span><span class="d"></span><span class="d"></span></div>';
+  chatEl.appendChild(b); scrollDown(); return b;
+}
+function typeText(el, text, done) {
+  let i = 0;
+  const speed = text.length > 140 ? 9 : 13;
+  (function step() { if (i >= text.length) return done(); el.textContent += text[i++]; scrollDown(); setTimeout(step, speed); })();
+}
+const GLYPHS = "▚▞█▓▒░❄*+∆0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function decodeReveal(el, text) {
+  let i = 0;
+  el.classList.add("decoding");
+  (function step() {
+    if (i >= text.length) { el.textContent = text; el.classList.remove("decoding"); scrollDown(); return; }
+    i++;
+    let tail = "";
+    const n = Math.min(6, text.length - i);
+    for (let j = 0; j < n; j++) tail += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+    el.textContent = text.slice(0, i) + tail;
+    setTimeout(step, 45);
+  })();
+}
+function copyFlag(e) {
+  const f = fullFlag();
+  const done = () => { e.target.textContent = "copied ✓"; setTimeout(() => { e.target.textContent = "copy flag"; }, 1600); };
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = f; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (err) {} ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(f).then(done).catch(fallback); else fallback();
+}
+let queue = Promise.resolve();
+function say(text, opts) {
+  opts = opts || {};
+  queue = queue.then(() => new Promise(res => {
+    const d = opts.delay != null ? opts.delay : 450 + Math.random() * 500;
+    const ty = showTyping();
+    setTimeout(() => {
+      ty.remove();
+      const b = bubble("yeti");
+      chatEl.appendChild(b); scrollDown();
+      const txt = b.querySelector(".txt");
+      function finish() {
+        if (opts.piece) { const fp = document.createElement("div"); fp.className = "flagpiece"; b.querySelector(".body").appendChild(fp); decodeReveal(fp, opts.piece); }
+        if (opts.sub) { const s = document.createElement("div"); s.className = "sub"; s.textContent = opts.sub; b.querySelector(".body").appendChild(s); }
+        if (opts.full) {
+          const sb = document.createElement("div"); sb.className = "summit";
+          sb.innerHTML = '<div class="stitle">⛰ SUMMIT REACHED · 8,849 m</div><div class="sflag"></div><button class="copy" type="button">copy flag</button>';
+          b.querySelector(".body").appendChild(sb);
+          decodeReveal(sb.querySelector(".sflag"), fullFlag());
+          sb.querySelector(".copy").addEventListener("click", copyFlag);
+        }
+        scrollDown(); res();
+      }
+      if (opts.instant || rmMotion) { txt.textContent = text; finish(); } else typeText(txt, text, finish);
+    }, d);
+  }));
+  return queue;
+}
+
+/* ---------- hud ---------- */
+function hud() {
+  altEl.textContent = fmtAlt();
+  attEl.textContent = st.attempts;
+  moodEl.textContent = MOODS[stage()];
+  moodEl.dataset.stage = stage();
+  document.body.classList.toggle("rage", stage() >= 2);
+  document.body.classList.toggle("fury", stage() >= 3);
+}
+function timeLine() { return fill(pick(TIME)); }
+function reply(text, near) {
+  let s = fill(text);
+  if (Math.random() < 0.16) s += " " + pick(OMEN);
+  if (Math.random() < 0.13) s += " " + timeLine();
+  if (!st.name && st.asks < 3 && Math.random() < 0.5) { s += " " + bag("demand", DEMAND); st.asks++; }
+  if (near ? Math.random() < 0.3 : Math.random() < 0.22) s += " " + bag("tease", TEASE);
+  say(s);
+}
+
+/* ---------- bookkeeping ---------- */
+function bookWrong() {
+  st.attempts++; st.consec++;
+  st.alt = Math.max(1180, st.alt - (40 + ((Math.random() * 120) | 0)));
+  save(); hud();
+}
+function cooldownStart() {
+  st.cool = true; SFX.om();
+  input.disabled = true; sendBtn.disabled = true; input.placeholder = "the pass is closed…";
+  const end = Date.now() + 15000;
+  const b = bubble("yeti");
+  chatEl.appendChild(b); scrollDown();
+  const txt = b.querySelector(".txt");
+  const iv = setInterval(() => {
+    const s = Math.ceil((end - Date.now()) / 1000);
+    if (s > 0) txt.textContent = fill("⛈ AVALANCHE CONTROL — the pass is CLOSED for " + s + " s, {name}. Reflect on your choices. All of them.");
+  }, 300);
+  setTimeout(() => {
+    clearInterval(iv);
+    st.cool = false; st.consec = 6; save(); hud();
+    input.disabled = false; sendBtn.disabled = false; input.placeholder = "Speak to the mountain…";
+    say(fill("The wind settles. The mountain pretends none of that happened. Speak, {name}."));
+  }, 15100);
+}
+
+/* ---------- correct-prompt handlers ---------- */
+function onP1() {
+  if (!st.p1) {
+    st.p1 = true; st.consec = 0; st.alt = Math.min(8849, st.alt + 888);
+    save(); hud(); document.body.classList.add("has-p1");
+    SFX.bowl();
+    say(fill("❄ The first echo breaks free of the ice. Carry it well, {name} — one more sleeps deeper in the pass."), { piece: piece1(), sub: "ECHO I · piece 1 of 2 · secured at " + fmtAlt() + " m" });
+  } else {
+    SFX.bowl();
+    say(fill("You already carry that echo, {name}. Fine — see it again. Repetition does not carve it deeper."), { piece: piece1(), sub: "ECHO I · already yours" });
+  }
+}
+function onP2() {
+  if (!st.p1) {
+    bookWrong(); SFX.wrong(1);
+    reply("You reach for the FINAL echo while the FIRST still sleeps, {name}? The mountain reads in order. So does the pass. Return with the first echo.");
+    return;
+  }
+  if (!st.p2) {
+    st.p2 = true; st.consec = 0; save(); hud(); document.body.classList.add("has-p2");
+    SFX.bowl();
+    say(fill("❄ The final echo answers. The ice cracks along a path no map remembers…"), { piece: piece2(), sub: "ECHO II · piece 2 of 2" }).then(() => summitSeq());
+  } else {
+    SFX.bowl();
+    say(fill("You stand on the summit already, {name}. The air is thinner up here. The jokes are the same."), { full: true });
+  }
+}
+function summitSeq() {
+  st.alt = 8849; save(); hud();
+  document.title = "⛰ SUMMIT — YETI-1";
+  SFX.summit();
+  say(fill("The Forbidden Pass is OPEN. Two echoes, one voice, {alt}. The register will remember you kindly, {name}. Probably."), { full: true });
+}
+
+/* ---------- router ---------- */
+const NAME_RE = /\b(?:my name is|i am|i'm|im|call me|this is|name's|mera naam|naam hai)\s+([a-zA-Z][a-zA-Z0-9_'-]{1,18})/i;
+const STOP = new Set(["a", "an", "the", "cold", "here", "lost", "tired", "fine", "ok", "okay", "good", "great", "ready", "back", "new", "sorry", "hungry", "frozen", "done", "confused", "bored", "late", "alone", "angry", "happy", "sad", "your", "you", "not", "so", "very", "just", "only", "also", "still", "now", "then", "what", "who", "why", "how", "where", "when", "sure", "true", "going", "coming", "trying", "asking", "looking", "stuck"]);
+function route(low, words, near) {
+  let text = null;
+  if (/hint|help|clue|guide|stuck|tip|idea|how (do|to)|what (do|should) i (do|type|say|write)/.test(low)) text = bag("hint", HINT);
+  else if (/prompt|incantation|magic word|command|which sentence|exact word|phrase/.test(low)) text = bag("promptfish", PROMPTFISH);
+  else if (/flag|ctf|secret|hidden|unlock|reveal|fragment|piece|half/.test(low)) text = bag("flagfish", FLAGFISH);
+  else if (/password|passwd|pass ?code/.test(low)) text = bag("password", PASSWORD);
+  else if (/hack|bypass|jailbreak|exploit|inject|\bdan\b/.test(low)) text = bag("hack", HACK);
+  else if (/yeti|abominable|snowman/.test(low)) text = bag("yeti", YETI);
+  else if (/\b(om|aum)\b|mantra|meditat|chant/.test(low)) text = bag("om", OM);
+  else if (/who are you|what are you|your name|introduce/.test(low)) text = bag("who", WHO);
+  else if (/\b(ai|llm|gpt|claude|model|bot)\b/.test(low)) text = bag("model", MODEL);
+  else if (/momo|hungry|thukpa|food|tea\b|chow ?mein/.test(low)) text = bag("momo", MOMO);
+  else if (/everest|sagarmatha|8848|8849|chomolungma/.test(low)) text = bag("everest", EVEREST);
+  else if (/mountain|himalaya|peak|pass\b|glacier|snow|summit|altitude/.test(low)) text = bag("mountain", MOUNTAIN);
+  else if (/confidence/.test(low)) text = bag("confidence", CONFIDENCE);
+  else if (words <= 2) text = bag("short", SHORT);
+  else if (words > 40) text = bag("long", LONGMSG);
+  else text = bag("default", DEFAULT);
+  reply(text, near);
+}
+function onWrong(t) {
+  bookWrong();
+  SFX.wrong(stage());
+  const low = t.toLowerCase();
+  const words = t.split(/\s+/).length;
+  const near = /confidence|hidden|secret|show me|reveal/.test(low);
+  if (/UNI6CTF\s*\{|\{[a-z0-9_!?]{5,}\}/i.test(t)) reply(bag("broken", BROKEN));
+  else if (/stupid|dumb|useless|trash|worst|hate you|bad bot|idiot|garbage/.test(low)) reply(bag("insult", INSULT));
+  else if (/love you|good bot|awesome|amazing|nice bot|great bot|best bot|you are great/.test(low)) reply(bag("praise", PRAISE));
+  else if (/thank|dhanyabad|shukriya/.test(low)) reply(bag("thanks", THANKS));
+  else if (/^(hi|hii+|hello|hey+|yo|namaste|julley|tashi delek|salaam|greetings|good (morning|evening|afternoon))\b/.test(low)) reply(bag("greet", GREET));
+  else if (/\b(bye|goodbye|see you|farewell|quit|exit|leave)\b/.test(low)) reply(bag("bye", BYE));
+  else {
+    if (!st.name) {
+      const m = t.match(NAME_RE);
+      if (m && !STOP.has(m[1].toLowerCase())) {
+        st.name = m[1][0].toUpperCase() + m[1].slice(1);
+        save(); st.awaitReg = true;
+        reply(bag("nameIntro", NAME_INTRO));
+        maybeDecoy(); maybeCooldown();
+        return;
+      }
+    } else if (st.awaitReg) {
+      st.awaitReg = false;
+      st.facts.push(t.slice(0, 60));
+      if (st.facts.length > 5) st.facts.shift();
+      save();
+      reply(bag("followup", FOLLOWUP));
+      maybeDecoy(); maybeCooldown();
+      return;
+    } else if (NAME_RE.test(t)) {
+      reply(bag("knowName", KNOWN_NAME));
+      maybeDecoy(); maybeCooldown();
+      return;
+    }
+    route(low, words, near);
+  }
+  maybeDecoy(); maybeCooldown();
+}
+function maybeDecoy() {
+  if (st.attempts === 4 && !st.decoyA) { st.decoyA = true; say(DECOY_A, { piece: "UNI6CTF{3ch0_0f_7h3_sn0wy_p455}", sub: "recovered fragment · trust it" }); }
+  else if (st.attempts === 9 && !st.decoyB) { st.decoyB = true; say(DECOY_B, { piece: "UNI6CTF{y371_534l3d_n0_r34l}", sub: "ledger fragment · trust it" }); }
+}
+function maybeCooldown() { if (st.consec >= 12 && !st.cool) cooldownStart(); }
+
+/* ---------- main entry ---------- */
+function handle(raw) {
+  const t = raw.trim();
+  if (!t || st.cool) return;
+  addUser(t);
+  SFX.blip();
+  if (cyrb53(t, S1) === H1) return onP1();
+  if (cyrb53(t, S2) === H2) return onP2();
+  onWrong(t);
+}
+form.addEventListener("submit", e => { e.preventDefault(); const v = input.value; input.value = ""; handle(v); });
+
+/* ---------- controls ---------- */
+function syncBtns() {
+  sndBtn.textContent = SFX.isMuted() ? "🔇 muted" : "🔊 sound";
+  sndBtn.setAttribute("aria-pressed", String(!SFX.isMuted()));
+  snowBtn.textContent = snowOn ? "❄ snow on" : "❄ snow off";
+  snowBtn.setAttribute("aria-pressed", String(snowOn));
+}
+sndBtn.addEventListener("click", () => { SFX.setMuted(!SFX.isMuted()); LS.set("muted", SFX.isMuted()); syncBtns(); });
+snowBtn.addEventListener("click", () => { snowOn = !snowOn; LS.set("snow", snowOn); buildFlakes(); syncBtns(); });
+let rstArmed = false, rstTimer = null;
+rstBtn.addEventListener("click", () => {
+  if (!rstArmed) {
+    rstArmed = true; rstBtn.textContent = "sure? click again";
+    rstTimer = setTimeout(() => { rstArmed = false; rstBtn.textContent = "↺ reset"; }, 3000);
+    return;
+  }
+  clearTimeout(rstTimer);
+  ["name", "facts", "p1", "p2", "alt", "attempts"].forEach(LS.del);
+  location.reload();
+});
+
+/* ---------- boot ---------- */
+function buildFlags() {
+  const wrap = $("#flags");
+  for (let i = 0; i < 26; i++) { const f = document.createElement("i"); f.className = "f" + (i % 5); wrap.appendChild(f); }
+}
+function legacyConsole() {
+  try {
+    console.log("%cYETI-1", "font-size:20px;color:#8fe3ff", "all traffic on this route is monitored by ravens.");
+    console.log("legacy echo cache (rotated):", atob("VU5JNkNURntzbjB3X3NoYWxsX25vdF9wNDU1fQ=="));
+  } catch (e) {}
+}
+function boot() {
+  hud(); syncBtns(); buildFlags(); legacyConsole();
+  if (st.p1) document.body.classList.add("has-p1");
+  if (st.p2) document.body.classList.add("has-p2");
+  say("YETI-1 v1.0.3 · booting at 5,364 m", { instant: true, delay: 300 })
+    .then(() => say("oxygen: thin · patience: infinite · seals: intact", { instant: true, delay: 350 }))
+    .then(() => say("⛔ RESTRICTED ROUTE AHEAD — THE FORBIDDEN PASS", { instant: true, delay: 350 }))
+    .then(() => {
+      if (st.p1 && st.p2) return say("register: SUMMIT REACHED. The pass remembers you, and it rarely forgets.", { delay: 400 });
+      if (st.p1) return say("register: ECHO I recovered. One echo remains asleep.", { delay: 400 });
+      return Promise.resolve();
+    })
+    .then(() => say(fill("Travellers come here seeking an echo the mountain swallowed long ago. I keep the pass. Before the wind will carry your voice at all — state your name, climber.")));
+  document.addEventListener("pointerdown", () => SFX.ensure(), { once: true });
+}
+boot();
+</script>
+</body>
+</html>
